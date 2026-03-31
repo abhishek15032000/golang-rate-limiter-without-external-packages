@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -30,12 +31,24 @@ type RateLimit struct {
 }
 
 func initDb() *gorm.DB {
-	dsn := "host=localhost user=postgres password=1234 dbname=testdb port=5432 sslmode=disable TimeZone=Asia/Kolkata"
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		log.Fatal("failed to connect database")
+	dsn := os.Getenv("DATABASE_URL")
+	// dsn := "host=localhost user=postgres password=1234 dbname=testdb port=5432 sslmode=disable TimeZone=Asia/Kolkata"
+	var db *gorm.DB
+	var err error
+
+	for i := 0; i < 10; i++ {
+		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
+		if err == nil {
+			log.Println("✅ Connected to database")
+			db.AutoMigrate(&User{}, &RateLimit{})
+			return db
+		}
+
+		log.Println("⏳ Waiting for database...", err)
+		time.Sleep(2 * time.Second)
 	}
-	db.AutoMigrate(&User{}, &RateLimit{})
+
+	log.Fatal("❌ Could not connect to database after retries")
 	return db
 }
 

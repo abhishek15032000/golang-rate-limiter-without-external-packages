@@ -1,0 +1,6 @@
+#ignore all .env files
+.env
+
+#ignore all binary files
+*.exe
+

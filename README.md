@@ -11,6 +11,7 @@ A Go REST API middleware built with **Echo** and **GORM** that implements **per-
 | Web Framework | [Echo v4](https://echo.labstack.com/)        |
 | ORM           | [GORM](https://gorm.io/) + pgx driver        |
 | Database      | PostgreSQL                                   |
+| Container     | Docker & Docker Compose                      |
 
 ---
 
@@ -113,32 +114,37 @@ type RateLimit struct {
 
 ## Getting Started
 
-### 1. Configure the database
-Update `initDb()` in `main.go` or use a `.env` file:
-```
-DB_HOST=localhost
-DB_USER=postgres
-DB_PASSWORD=yourpassword
-DB_NAME=testdb
-DB_PORT=5432
-SSL_MODE=disable
+### 1. Environment variables
+Create a `.env` file in the root of the project with your database and app configuration:
+```env
+# App config
+DATABASE_URL=postgres://postgres:1234@postgres:5432/testdb?sslmode=disable
+
+# Postgres container config
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=1234
+POSTGRES_DB=testdb
 ```
 
-### 2. Run
+### 2. Run with Docker Compose
+Ensure you have Docker installed, then run:
 ```bash
-go mod tidy
-go run .
+docker compose up --build -d
 ```
+This multi-stage setup builds the API and starts it alongside a PostgreSQL container automatically.
 
 ### 3. Register a user and get an API key
 ```bash
-curl -X POST http://localhost:8080/register \
+curl -X POST http://localhost:8080/signup \
   -H "Content-Type: application/json" \
   -d '{"name": "Alice"}'
 ```
 Response:
 ```json
-{ "id": 1, "name": "Alice", "api_key": "API-a1b2c3d4e5f6..." }
+{
+  "api_key": "API-a1b2c3d4e5f6...",
+  "message": "User Created Successfully"
+}
 ```
 
 ### 4. Call a rate-limited endpoint
@@ -147,12 +153,12 @@ curl http://localhost:8080/data \
   -H "X-API-Key: API-a1b2c3d4e5f6..."
 ```
 
-When limit is hit:
+When limit is hit (more than 15 requests in 15 seconds):
 ```json
 {
   "error": "rate limit exceeded",
-  "retry_after": 42,
-  "status": 429
+  "retry_after": 14,
+  "status": 403
 }
 ```
 
